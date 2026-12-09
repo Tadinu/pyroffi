@@ -8,9 +8,8 @@ version = "0.3.0"
 description = "GPU-accelerated robot kinematics, dynamics, and optimization: a PyRoKi superset with a CUDA backend"
 readme = "README.md"
 license = { text="MIT" }
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 classifiers = [
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -18,23 +17,23 @@ classifiers = [
     "Operating System :: OS Independent"
 ]
 dependencies = [
-    "tyro==1.0.15",
-    "jax==0.10.2",
-    "jaxlib==0.10.2",
-    "jaxlie==1.5.0",
-    "jax_dataclasses==1.6.3",
-    "jaxtyping==0.3.11",
-    "loguru==0.7.3",
-    "robot_descriptions==3.0.0",
-    "yourdfpy==0.0.60",
-    "trimesh==4.12.2",
-    "viser==1.0.30",
-    "pyliblzfse==0.4.1", # Need for viser.extras import in viser==0.2.23
-    "flax==0.12.7",
-    "numpy==2.3.4",
-    "scipy==1.16.3",
-    "termcolor==3.2.0",
-    "typing_extensions==4.15.0",
+    "tyro",
+    "jax",
+    "jaxlib",
+    "jaxlie",
+    "jax_dataclasses",
+    "jaxtyping",
+    "loguru",
+    "robot_descriptions",
+    "yourdfpy",
+    "trimesh",
+    "viser",
+    "pyliblzfse", # Need for viser.extras import in viser==0.2.23
+    "flax",
+    "numpy",
+    "scipy",
+    "termcolor",
+    "typing_extensions",
 ]
 
 [project.optional-dependencies]
@@ -49,13 +48,13 @@ dynamics = [
 # Mesh <-> primitive conversion helpers (pyroffi.collision geometry, Robot mesh
 # loading) lazily import MuJoCo; only needed if you use those code paths.
 mesh = [
-    "mujoco==3.10.0",
+    "mujoco",
 ]
 # CUDA 13 GPU backend for JAX (the accelerated FK/IK/collision kernels). The
 # base install is CPU-only; `pip install pyroffi[cuda]` pulls the pjrt/plugin.
 cuda = [
-    "jax-cuda13-plugin[with-cuda]==0.10.2",  # with-cuda pulls the CUDA runtime wheels
-    "jax-cuda13-pjrt==0.10.2",
+    "jax-cuda13-plugin[with-cuda]",  # with-cuda pulls the CUDA runtime wheels
+    "jax-cuda13-pjrt",
 ]
 dev = [
     "pyright>=1.1.308",

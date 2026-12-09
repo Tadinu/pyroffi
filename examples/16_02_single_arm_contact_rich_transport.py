@@ -55,6 +55,7 @@ from pyroffi.optimization_engines import (
 )
 
 # --- Scene constants (identical to 16_01) -----------------------------------
+URDF_FILE = "/home/tad/0_ROBOTICS/KINEMATICS/prrax/pyroffi/resources/panda/panda_spherized.urdf"
 GRIP_LINK = "panda_hand"
 PINCH_Z = 0.095
 BOX_HALF_LENGTHS = np.array([0.025, 0.065, 0.020])
@@ -89,7 +90,8 @@ def main():
     if not any(d.platform == "gpu" for d in jax.devices()):
         raise SystemExit("Contact-rich dynamics requires a CUDA device.")
 
-    urdf = yourdfpy.URDF.load("resources/panda/panda_spherized.urdf", load_meshes=False)
+    # urdf = yourdfpy.URDF.load("resources/panda/panda_spherized.urdf", load_meshes=False)
+    urdf = yourdfpy.URDF.load(URDF_FILE, load_meshes=False)
     robot = pk.Robot.from_urdf(urdf)
     grid = GRiDDynamics(urdf)
 
@@ -183,7 +185,7 @@ def _maybe_visualize(system: ContactSystem, traj, forces, dt, goal_center,
         rgba=[0.2, 0.8, 0.3, 0.35], contype=0, conaffinity=0,
     )
     arm_frame = spec.worldbody.add_frame()
-    arm_spec = mujoco.MjSpec.from_file("resources/panda/panda_spherized.urdf")
+    arm_spec = mujoco.MjSpec.from_file(URDF_FILE)
     spec.attach(arm_spec, prefix="arm_", frame=arm_frame)
 
     box = spec.worldbody.add_body(name="box", pos=box_center0)
@@ -259,9 +261,9 @@ def _maybe_visualize(system: ContactSystem, traj, forces, dt, goal_center,
     def _pin_box(d: mujoco.MjData):
         """Rigidly place the box at gripper_pose @ (constant grasp offset)."""
         box_world = _hand_se3(d) @ _pin_box.offset
-        d.qpos[ndof : ndof + 3] = np.array(box_world.translation())
-        d.qpos[ndof + 3 : ndof + 7] = np.array(box_world.rotation().wxyz)
-        d.qvel[ndof : ndof + 6] = 0.0
+        d.qpos[ndof: ndof + 3] = np.array(box_world.translation())
+        d.qpos[ndof + 3: ndof + 7] = np.array(box_world.rotation().wxyz)
+        d.qvel[ndof: ndof + 6] = 0.0
 
     def step_fn(m: mujoco.MjModel, d: mujoco.MjData):
         hold = 1.0
@@ -269,7 +271,7 @@ def _maybe_visualize(system: ContactSystem, traj, forces, dt, goal_center,
             reset_fn(m, d)
         q_ref, qd_ref, tau = _ref(d.time)
         d.qfrc_applied[:ndof] = (
-            tau + kp * (q_ref - d.qpos[:ndof]) + kd * (qd_ref - d.qvel[:ndof])
+                tau + kp * (q_ref - d.qpos[:ndof]) + kd * (qd_ref - d.qvel[:ndof])
         )
         mujoco.mj_step(m, d)
         _pin_box(d)  # box tracks the actual gripper (rigid grasp)
@@ -277,8 +279,8 @@ def _maybe_visualize(system: ContactSystem, traj, forces, dt, goal_center,
     def reset_fn(m: mujoco.MjModel, d: mujoco.MjData):
         mujoco.mj_resetData(m, d)
         d.qpos[:ndof] = traj_np[0]
-        d.qpos[ndof : ndof + 3] = box_start
-        d.qpos[ndof + 3 : ndof + 7] = [1.0, 0.0, 0.0, 0.0]
+        d.qpos[ndof: ndof + 3] = box_start
+        d.qpos[ndof + 3: ndof + 7] = [1.0, 0.0, 0.0, 0.0]
         mujoco.mj_forward(m, d)
         # Capture the constant hand->box offset at the grasp configuration.
         box_world0 = jaxlie.SE3.from_rotation_and_translation(
@@ -290,7 +292,7 @@ def _maybe_visualize(system: ContactSystem, traj, forces, dt, goal_center,
 
     if save_video is not None:
         _record_video(mj_model, mj_data, step_fn, duration + 1.0, save_video)
-        box_pos = mj_data.qpos[ndof : ndof + 3]
+        box_pos = mj_data.qpos[ndof: ndof + 3]
         err = np.linalg.norm(box_pos - goal_center)
         print(f"Simulated box centre at end: {np.round(box_pos, 3)} "
               f"(goal {np.round(goal_center, 3)}, error {err:.3f} m)")

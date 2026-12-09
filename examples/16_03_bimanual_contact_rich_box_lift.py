@@ -58,6 +58,7 @@ from pyroffi.optimization_engines import (
 from pyroffi.optimization_engines._contact_trajopt import _fd_vel_acc
 
 # --- Scene constants (identical to 16_00) -----------------------------------
+URDF_FILE = "/home/tad/0_ROBOTICS/KINEMATICS/prrax/pyroffi/resources/panda/panda_spherized.urdf"
 GRIP_LINK = "panda_hand"
 BASE_SEP = 0.4
 BOX_CENTER = np.array([0.0, 0.0, 0.45])
@@ -91,7 +92,7 @@ def main():
     if not any(d.platform == "gpu" for d in jax.devices()):
         raise SystemExit("Contact-rich dynamics requires a CUDA device.")
 
-    urdf = yourdfpy.URDF.load("resources/panda/panda_spherized.urdf", load_meshes=False)
+    urdf = yourdfpy.URDF.load(URDF_FILE, load_meshes=False)
     robot = pk.Robot.from_urdf(urdf)
     grid = GRiDDynamics(urdf)
 
@@ -218,16 +219,16 @@ def _maybe_visualize(system: ContactSystem, traj, forces, dt, goal_center,
     rframe = spec.worldbody.add_frame(
         pos=np.array(rb.translation()), quat=np.array(rb.rotation().wxyz)
     )
-    left_spec = mujoco.MjSpec.from_file("resources/panda/panda_spherized.urdf")
-    right_spec = mujoco.MjSpec.from_file("resources/panda/panda_spherized.urdf")
+    left_spec = mujoco.MjSpec.from_file(URDF_FILE)
+    right_spec = mujoco.MjSpec.from_file(URDF_FILE)
     spec.attach(left_spec, prefix="left_", frame=lframe)
     spec.attach(right_spec, prefix="right_", frame=rframe)
 
     box = spec.worldbody.add_body(name="box", pos=box_center0)
     box.add_freejoint()
     box.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, size=box_extents / 2.0,
-                rgba=[200 / 255, 140 / 255, 60 / 255, 1.0],
-                friction=[BOX_FRICTION, 0.01, 0.001])
+                 rgba=[200 / 255, 140 / 255, 60 / 255, 1.0],
+                 friction=[BOX_FRICTION, 0.01, 0.001])
 
     mj_model = spec.compile()
     mj_data = mujoco.MjData(mj_model)
@@ -287,7 +288,7 @@ def _maybe_visualize(system: ContactSystem, traj, forces, dt, goal_center,
             reset_fn(m, d)
         q_ref, qd_ref, tau, grip_force, grip_torque = _ref(d.time)
         d.qfrc_applied[:nv_arms] = (
-            tau + kp * (q_ref - d.qpos[:nv_arms]) + kd * (qd_ref - d.qvel[:nv_arms])
+                tau + kp * (q_ref - d.qpos[:nv_arms]) + kd * (qd_ref - d.qvel[:nv_arms])
         )
         d.xfrc_applied[box_body, :3] = grip_force
         d.xfrc_applied[box_body, 3:] = grip_torque
@@ -296,15 +297,15 @@ def _maybe_visualize(system: ContactSystem, traj, forces, dt, goal_center,
     def reset_fn(m: mujoco.MjModel, d: mujoco.MjData):
         mujoco.mj_resetData(m, d)
         d.qpos[:nv_arms] = traj_np[0]
-        d.qpos[nv_arms : nv_arms + 3] = box_center0
-        d.qpos[nv_arms + 3 : nv_arms + 7] = [1.0, 0.0, 0.0, 0.0]
+        d.qpos[nv_arms: nv_arms + 3] = box_center0
+        d.qpos[nv_arms + 3: nv_arms + 7] = [1.0, 0.0, 0.0, 0.0]
         mujoco.mj_forward(m, d)
 
     reset_fn(mj_model, mj_data)
 
     if save_video is not None:
         _record_video(mj_model, mj_data, step_fn, duration + 1.0, save_video)
-        box_pos = mj_data.qpos[nv_arms : nv_arms + 3]
+        box_pos = mj_data.qpos[nv_arms: nv_arms + 3]
         err = np.linalg.norm(box_pos - goal_center)
         print(f"Simulated box centre at end: {np.round(box_pos, 3)} "
               f"(goal {np.round(goal_center, 3)}, error {err:.3f} m)")
